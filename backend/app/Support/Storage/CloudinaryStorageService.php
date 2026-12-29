@@ -62,7 +62,7 @@ class CloudinaryStorageService
 
         $params = [
             'folder' => $this->folderFor($subFolder),
-            'timestamp' => time(),
+            'timestamp' => (string) time(),
         ];
 
         $stream = fopen($file->getRealPath(), 'rb');
