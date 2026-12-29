@@ -2,6 +2,8 @@
 
 namespace App\Modules\Discovery;
 
+use App\Modules\Discovery\Contracts\DiscoveryQueryInterface;
+use App\Modules\Discovery\Services\DiscoveryQueryService;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 
@@ -9,7 +11,7 @@ class DiscoveryServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        // Bind Discovery contracts to services here once implemented.
+        $this->app->bind(DiscoveryQueryInterface::class, DiscoveryQueryService::class);
     }
 
     public function boot(): void
