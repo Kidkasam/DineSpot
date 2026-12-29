@@ -13,8 +13,13 @@ return new class extends Migration
         DB::statement('CREATE EXTENSION IF NOT EXISTS postgis');
     }
 
+    /**
+     * Intentionally left in place on rollback: other extensions (postgis_topology,
+     * postgis_tiger_geocoder in the postgis/postgis image) and objects outside
+     * this module may depend on PostGIS, and managed hosts often preinstall it.
+     */
     public function down(): void
     {
-        DB::statement('DROP EXTENSION IF EXISTS postgis');
+        //
     }
 };
