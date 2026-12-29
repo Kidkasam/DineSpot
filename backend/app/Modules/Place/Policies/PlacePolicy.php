@@ -14,6 +14,7 @@ use Illuminate\Foundation\Auth\User as AuthUser;
 class PlacePolicy
 {
     public const ROLE_OWNER = 'owner';
+
     public const ROLE_ADMIN = 'admin';
 
     public function create(AuthUser $user): bool

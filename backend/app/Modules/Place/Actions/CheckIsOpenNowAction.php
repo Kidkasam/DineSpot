@@ -29,7 +29,9 @@ class CheckIsOpenNowAction
     public const TIMEZONE = 'Africa/Addis_Ababa';
 
     public const STATUS_OPEN = 'open';
+
     public const STATUS_CLOSED = 'closed';
+
     public const STATUS_NOT_LISTED = 'hours_not_listed';
 
     /**

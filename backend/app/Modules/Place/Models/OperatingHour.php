@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class OperatingHour extends Model
 {
     public const SUNDAY = 0;
+
     public const SATURDAY = 6;
 
     protected $fillable = [
