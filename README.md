@@ -97,40 +97,104 @@ Each member owns **one main workstream** end-to-end on their own branch from `de
 
 See [docs/TEAM_WORKFLOW.md](docs/TEAM_WORKFLOW.md) for exact Git commands and PR rules.
 
-## Local Setup
+## Local Setup (from scratch)
+
+### Prerequisites
+
+| Tool | Version | Used for |
+|---|---|---|
+| Docker + Docker Compose | recent | PostgreSQL 16 + PostGIS 3.4 and Redis 7 |
+| PHP | 8.2+ with `pdo_pgsql`, `mbstring`, `bcmath`, `intl`, `zip` | Laravel 12 API |
+| Composer | 2.x | PHP dependencies |
+| Node.js + npm | 20 LTS | React 18 + Vite frontend |
+
+> The Laravel and React application shells come from the Sprint 1 framework setup (`feature/discovery`). Run the steps below on a `develop` that already includes it.
 
 ### 1. Start PostGIS & Redis
 
 ```bash
 docker compose up -d
+docker compose ps        # postgres, postgres_test and redis should be "healthy"
 ```
 
 This starts:
-- **PostgreSQL 16 + PostGIS 3.4** on `localhost:5432` (`dinespot`) and `localhost:5433` (`dinespot_test`)
+- **PostgreSQL 16 + PostGIS 3.4** on `localhost:5432` (`dinespot`) and `localhost:5433` (`dinespot_test`, in-memory, for PHPUnit)
 - **Redis 7** on `localhost:6379`
 
-### 2. Initialize Backend (once Laravel 12 is installed in `backend/`)
+Stop everything with `docker compose down` (add `-v` to also delete the local database volume).
+
+### 2. Backend API (`backend/`)
 
 ```bash
 cd backend
-cp .env.example .env
+cp .env.example .env          # the defaults match docker-compose.yml
 composer install
 php artisan key:generate
-php artisan migrate
-php artisan osm:ingest
-php artisan serve
+php artisan migrate           # enables PostGIS, then creates all module tables
+php artisan osm:ingest        # import Addis Ababa venues from OpenStreetMap (once available)
+php artisan serve             # http://localhost:8000  (health: /up and /api/v1/health)
 ```
 
-### 3. Initialize Frontend (once React + Vite is installed in `frontend/`)
+Without Redis, set `CACHE_STORE=database` in `.env`.
+
+### 3. Frontend (`frontend/`)
 
 ```bash
 cd frontend
 cp .env.example .env
 npm install
-npm run dev
+npm run dev                   # http://localhost:5173
 ```
 
-*(Note: This initial skeleton contains folder structure, contracts, Docker services, and env templates. Framework dependencies will be added during Sprint 1.)*
+Production build: `npm run build` (output in `frontend/dist/`).
+
+### 4. Container image for the API (optional)
+
+```bash
+docker build -t dinespot-api backend
+docker run --rm -p 8000:8000 --env-file backend/.env dinespot-api
+```
+
+When the API runs in a container, set `DB_HOST` and `REDIS_HOST` in `.env` to an address the container can reach, such as the compose service names on a shared network or `host.docker.internal`.
+
+## Environment Variables
+
+Copy each `.env.example` to `.env`. **Never commit `.env` files or real keys.**
+
+### Backend (`backend/.env`)
+
+| Key | Example / default | Purpose |
+|---|---|---|
+| `APP_KEY` | *(generated)* | `php artisan key:generate` |
+| `APP_TIMEZONE` | `Africa/Addis_Ababa` | Local time (UTC+3), used by Open Now |
+| `FRONTEND_URL` | `http://localhost:5173` | CORS allowed origin |
+| `DB_*` | `pgsql` / `127.0.0.1` / `5432` / `dinespot` | PostgreSQL + PostGIS (matches `docker-compose.yml`) |
+| `CACHE_STORE` | `redis` (or `database`) | Search cache store |
+| `REDIS_*` | `127.0.0.1:6379` | Redis connection |
+| `RESEND_KEY`, `MAIL_*` | *(empty)* | Transactional email (lockout and password reset) |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | *(empty)* | Google OAuth 2.0 |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | *(empty)* | Venue photo uploads. Without them, uploads return HTTP 502 |
+| `CLOUDINARY_UPLOAD_FOLDER` | `dinespot/places` *(optional)* | Cloudinary folder prefix |
+| `OSM_OVERPASS_URL`, `OSM_BBOX_*` | Overpass API, Addis Ababa bounds | OpenStreetMap import |
+
+### Frontend (`frontend/.env`)
+
+| Key | Example / default | Purpose |
+|---|---|---|
+| `VITE_API_URL` | `http://localhost:8000/api/v1` | API base URL |
+| `VITE_MAPBOX_TOKEN` | *(empty)* | Mapbox tiles. If empty or failing, the map falls back to CARTO |
+| `VITE_CARTO_API_KEY` | *(empty)* | Free CARTO basemap key ([carto.com/basemaps/apikey](https://carto.com/basemaps/apikey)). Without it, CARTO tiles show an "API key required" watermark |
+| `VITE_DEFAULT_LAT`, `VITE_DEFAULT_LNG`, `VITE_DEFAULT_ZOOM` | `9.0192`, `38.7525`, `13` | Default map view (Addis Ababa) |
+
+## Place Module & Map at a Glance
+
+- **Venue page API:** `GET /api/v1/places/{slug}` returns hours, menu sections and items, photos, categories and a live `is_open` status. Add `?lat=&lng=` to get `distance_km`.
+- **Owner tools (Sanctum token):** create and edit venues, a 7-day schedule, menu sections and items, and Cloudinary photos. Editing someone else's venue returns **HTTP 403**. Every edit clears cached searches.
+- **Open Now:** always evaluated in **Africa/Addis_Ababa (UTC+3)**. Overnight shifts such as `18:00–02:00` work, and a venue with no hours shows **"Hours not listed"** instead of a guess.
+- **`day_of_week` convention:** `0 = Sunday … 6 = Saturday`.
+- **Map:** Leaflet with Mapbox tiles, falling back to CARTO automatically, with the OpenStreetMap ODbL 1.0 credit always visible.
+
+Full details: [`backend/app/Modules/Place/MODULE.md`](backend/app/Modules/Place/MODULE.md) and [`docs/API_CONTRACT.md`](docs/API_CONTRACT.md).
 
 ## Milestones
 
@@ -141,5 +205,7 @@ npm run dev
 
 ## Attribution & Licensing
 
-- **Venue Data:** © OpenStreetMap contributors — licensed under the **Open Database License (ODbL 1.0)** (https://www.openstreetmap.org/copyright).
-- **Planned Stack:** Laravel (MIT), PostgreSQL/PostGIS (PostgreSQL License / GPL), React (MIT), Leaflet (BSD-2-Clause).
+- **Venue data:** © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the **Open Database License (ODbL 1.0)**. The credit `© OpenStreetMap contributors (ODbL 1.0)` stays visible on every map and on OSM-sourced venue pages.
+- **Map tiles:** © [Mapbox](https://www.mapbox.com/about/maps/) (primary) and © [CARTO](https://carto.com/attributions) (fallback), both drawing OpenStreetMap data.
+- **Open-source stack:** Laravel (MIT), Laravel Sanctum (MIT), PostgreSQL (PostgreSQL License), PostGIS (GPL-2.0), Redis (BSD-3-Clause up to 7.2; RSALv2/SSPLv1 from 7.4), React (MIT), React Router (MIT), Vite (MIT), Tailwind CSS (MIT), Axios (MIT), Lucide icons (ISC), Leaflet (BSD-2-Clause), React Leaflet (Hippocratic License 2.1).
+- **Media:** venue photos are hosted on Cloudinary and remain the property of the venue owners who upload them.
