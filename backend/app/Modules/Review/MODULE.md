@@ -5,5 +5,5 @@
 - **Responsibilities:**
   - 1–5 star ratings (`place_ratings`, unique per user/place)
   - Diner reviews (create, update own, delete own/admin, rating summary)
-- **Subfolders:** `Actions/`, `Controllers/`, `Models/`, `Policies/`, `Requests/`, `Resources/`, `Routes/`, `Services/`, `Database/Migrations/`
+- **Structure:** `ReviewServiceProvider.php`, `Actions/`, `Contracts/`, `Controllers/`, `Database/Migrations/`, `DTOs/`, `Models/`, `Policies/`, `Requests/`, `Resources/`, `Routes/`, `Services/`
 - **Shared Contract:** See `docs/API_CONTRACT.md` and `docs/DB_SCHEMA.md`.

@@ -1,0 +1,34 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    /**
+     * Create user venue bookmarks with composite uniqueness to stop duplicate saves.
+     * Requires `users` and `places` migrations to run first.
+     */
+    public function up(): void
+    {
+        Schema::create('place_bookmarks', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('user_id')
+                ->constrained('users')
+                ->cascadeOnDelete();
+            $table->foreignId('place_id')
+                ->constrained('places')
+                ->cascadeOnDelete();
+            $table->timestamps();
+
+            $table->unique(['user_id', 'place_id']);
+            $table->index('place_id');
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('place_bookmarks');
+    }
+};
