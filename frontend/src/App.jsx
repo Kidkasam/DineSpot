@@ -5,6 +5,8 @@ import ScrollToTop from './shared/components/ScrollToTop';
 import ProtectedRoute from './shared/components/ProtectedRoute';
 import AdminRoute from './shared/components/AdminRoute';
 import NotFoundPage from './shared/pages/NotFoundPage';
+import PlaceDetailPage from './modules/places/pages/PlaceDetailPage';
+import OwnerDashboardPage from './modules/places/pages/OwnerDashboardPage';
 
 function PlaceholderPage({ title, owner, branch }) {
   return (
@@ -56,14 +58,21 @@ export default function App() {
               </ProtectedRoute>
             }
           />
+          <Route path="/places/:slug" element={<PlaceDetailPage />} />
           <Route
-            path="/places/:slug"
+            path="/owner/places/new"
             element={
-              <PlaceholderPage
-                title="Venue Details, Menu & Reviews"
-                owner="Woldemedihn Mezene + Frezer Getachew"
-                branch="feature/place · feature/review-claims"
-              />
+              <ProtectedRoute>
+                <OwnerDashboardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/owner/places/:slug"
+            element={
+              <ProtectedRoute>
+                <OwnerDashboardPage />
+              </ProtectedRoute>
             }
           />
           <Route
