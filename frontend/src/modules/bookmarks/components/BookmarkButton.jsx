@@ -24,6 +24,8 @@ export default function BookmarkButton({ slug, className = '' }) {
       if (result?.requiresAuth) {
         navigate('/login');
       }
+    } catch {
+      // Keep current saved state intact if the API call fails.
     } finally {
       setBusy(false);
     }

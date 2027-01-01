@@ -19,9 +19,32 @@ class SearchPlacesRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        $updates = [];
+
         if ($this->has('amenities') && is_string($this->input('amenities'))) {
-            $parsed = array_values(array_filter(array_map('trim', explode(',', $this->input('amenities')))));
-            $this->merge(['amenities' => $parsed]);
+            $updates['amenities'] = array_values(
+                array_filter(array_map('trim', explode(',', $this->input('amenities'))))
+            );
+        }
+
+        // Query strings send "true"/"false", which Laravel's `boolean` rule rejects unless normalized.
+        foreach (['open_now', 'has_photo'] as $flag) {
+            if ($this->has($flag) && is_string($this->input($flag))) {
+                $parsed = filter_var($this->input($flag), FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+                if ($parsed !== null) {
+                    $updates[$flag] = $parsed;
+                }
+            }
+        }
+
+        foreach (['min_price', 'max_price'] as $priceField) {
+            if ($this->has($priceField) && $this->input($priceField) === '') {
+                $updates[$priceField] = null;
+            }
+        }
+
+        if ($updates !== []) {
+            $this->merge($updates);
         }
     }
 
@@ -40,7 +63,15 @@ class SearchPlacesRequest extends FormRequest
             'amenities.*' => ['string', 'max:120', 'regex:/^[A-Za-z0-9\-]+$/'],
             'open_now' => ['nullable', 'boolean'],
             'min_price' => ['nullable', 'numeric', 'min:0'],
-            'max_price' => ['nullable', 'numeric', 'min:0', 'gte:min_price'],
+            'max_price' => [
+                'nullable',
+                'numeric',
+                'min:0',
+                Rule::when(
+                    fn ($input) => isset($input->min_price) && is_numeric($input->min_price),
+                    ['gte:min_price']
+                ),
+            ],
             'has_photo' => ['nullable', 'boolean'],
             'sort' => ['nullable', Rule::in(SearchFilterDTO::ALLOWED_SORTS)],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:'.SearchFilterDTO::MAX_PER_PAGE],
