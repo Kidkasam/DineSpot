@@ -5,6 +5,9 @@ import ScrollToTop from './shared/components/ScrollToTop';
 import ProtectedRoute from './shared/components/ProtectedRoute';
 import AdminRoute from './shared/components/AdminRoute';
 import NotFoundPage from './shared/pages/NotFoundPage';
+import HomePage from './modules/discovery/pages/HomePage';
+import SearchPage from './modules/discovery/pages/SearchPage';
+import SavedPlacesPage from './modules/bookmarks/pages/SavedPlacesPage';
 import PlaceDetailPage from './modules/places/pages/PlaceDetailPage';
 import OwnerDashboardPage from './modules/places/pages/OwnerDashboardPage';
 
@@ -26,35 +29,13 @@ export default function App() {
       <ScrollToTop />
       <Routes>
         <Route element={<MainLayout />}>
-          <Route
-            path="/"
-            element={
-              <PlaceholderPage
-                title="Discover Nearby Dining in Addis Ababa"
-                owner="Kidus Yonas (Discovery)"
-                branch="feature/discovery"
-              />
-            }
-          />
-          <Route
-            path="/search"
-            element={
-              <PlaceholderPage
-                title="Search & Nearby Map"
-                owner="Kidus Yonas + Woldemedihn Mezene"
-                branch="feature/discovery · feature/place"
-              />
-            }
-          />
+          <Route path="/" element={<HomePage />} />
+          <Route path="/search" element={<SearchPage />} />
           <Route
             path="/saved"
             element={
               <ProtectedRoute>
-                <PlaceholderPage
-                  title="Saved Places"
-                  owner="Kidus Yonas (Bookmarks)"
-                  branch="feature/discovery"
-                />
+                <SavedPlacesPage />
               </ProtectedRoute>
             }
           />
